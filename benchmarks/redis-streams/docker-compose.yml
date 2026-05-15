@@ -1,0 +1,29 @@
+services:
+  redis:
+    image: redis:7.2.5-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 1s
+      retries: 30
+
+  bench:
+    build:
+      context: ./runner
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_ADDR: redis:6379
+      STREAM_NAME: ${STREAM_NAME:-bench:stream}
+      SCENARIOS: ${SCENARIOS:-xadd,xread}
+      REPEATS: ${REPEATS:-1}
+      MESSAGES: ${MESSAGES:-100000}
+      PRODUCERS: ${PRODUCERS:-4}
+      CONSUMERS: ${CONSUMERS:-4}
+      PAYLOAD_BYTES: ${PAYLOAD_BYTES:-128}
+      BATCH_SIZE: ${BATCH_SIZE:-100}
+      RESULTS_DIR: /results
+    volumes:
+      - ./results:/results
